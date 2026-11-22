@@ -15,8 +15,6 @@ import javafx.stage.Stage;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.sql.CallableStatement;
-import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
 
@@ -45,7 +43,9 @@ public class SpecialistController {
     //Клиент/Поручитель
     @FXML private TableView<ClientGuarantor> cliGuarantorsTable;
     @FXML private TableColumn<ClientGuarantor, Integer> cliGuarIdCColumn;
-    @FXML private TableColumn<ClientGuarantor, Integer> cliGuarIDGColumn;
+    @FXML private TableColumn<ClientGuarantor, String> cliGuarFIOCColumn;
+    @FXML private TableColumn<ClientGuarantor, Integer> cliGuarIdGColumn;
+    @FXML private TableColumn<ClientGuarantor, String> cliGuarFIOGColumn;
     // Заявка
     @FXML private TableView<Request> requestsTable;
     @FXML private TableColumn<Request, Integer> reqIdColumn;
@@ -83,7 +83,9 @@ public class SpecialistController {
         guarContactColumn.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getContact()));
 
         cliGuarIdCColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getClintID()));
-        cliGuarIDGColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getGuarantorID()));
+        cliGuarFIOCColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getClintFIO()));
+        cliGuarIdGColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getGuarantorID()));
+        cliGuarFIOGColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getGuarantorFIO()));
 
         reqIdColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getId()));
         reqDateColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getDate()));
@@ -169,46 +171,6 @@ public class SpecialistController {
     }
 
     @FXML
-    private void deleteClient() {
-        Client selected = clientsTable.getSelectionModel().getSelectedItem();
-        if (selected == null) {
-            new Alert(Alert.AlertType.INFORMATION, "Выберите клиента в таблице").showAndWait();
-            return;
-        }
-
-        try (Connection conn = Database.getConnection();
-             CallableStatement cs = conn.prepareCall("{call Удалить_клиента(?)}")) {
-
-            cs.setInt(1, selected.getId());
-            cs.execute();
-            loadClients();
-
-        } catch (SQLException e) {
-            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
-        }
-    }
-
-    @FXML
-    private void deleteGuarantor() {
-        Guarantor selected = guarantorsTable.getSelectionModel().getSelectedItem();
-        if (selected == null) {
-            new Alert(Alert.AlertType.INFORMATION, "Выберите поручителя в таблице").showAndWait();
-            return;
-        }
-
-        try (Connection conn = Database.getConnection();
-             CallableStatement cs = conn.prepareCall("{call Удалить_поручителя(?)}")) {
-
-            cs.setInt(1, selected.getId());
-            cs.execute();
-            loadGuarantors();
-        }  catch (SQLException e) {
-            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
-        }
-
-    }
-
-    @FXML
     private void openAddClient() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("addClient-view.fxml"));
@@ -217,9 +179,9 @@ public class SpecialistController {
             Stage stage = new Stage();
             stage.setTitle("Новый клиент");
             stage.setScene(new Scene(root));
+            stage.setOnHidden(e -> loadClients());   // выполнится, когда окно закроется
             stage.show();
 
-            loadClients();
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -234,9 +196,9 @@ public class SpecialistController {
             Stage stage = new Stage();
             stage.setTitle("Новый поручитель");
             stage.setScene(new Scene(root));
+            stage.setOnHidden(e -> loadGuarantors());
             stage.show();
 
-            loadGuarantors();
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -251,9 +213,9 @@ public class SpecialistController {
             Stage stage = new Stage();
             stage.setTitle("Привязка клиента к поручителю");
             stage.setScene(new Scene(root));
+            stage.setOnHidden(e -> loadClientGuarantors());
             stage.show();
 
-            loadClientGuarantors();
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -279,9 +241,9 @@ public class SpecialistController {
             Stage stage = new Stage();
             stage.setTitle("Новая заявка");
             stage.setScene(new Scene(root));
+            stage.setOnHidden(e -> loadRequests());
             stage.show();
 
-            loadRequests();
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -299,15 +261,15 @@ public class SpecialistController {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("changeRequestStatus-view.fxml"));
             Parent root = loader.load();
 
-            ChangeRequestStatusController controller= loader.getController();
+            ChangeRequestStatusController controller = loader.getController();
             controller.setRequest(selected.getId());
 
             Stage stage = new Stage();
             stage.setTitle("Изменение статуса заявки");
             stage.setScene(new Scene(root));
+            stage.setOnHidden(e -> loadRequests());
             stage.show();
 
-            loadRequests();
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -325,12 +287,15 @@ public class SpecialistController {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("addContract-view.fxml"));
             Parent root = loader.load();
 
+            AddContractController controller = loader.getController();
+            controller.setContract(selected.getId());
+
             Stage stage = new Stage();
             stage.setTitle("Новый договор");
             stage.setScene(new Scene(root));
+            stage.setOnHidden(e -> loadContracts());
             stage.show();
 
-            loadContracts();
         } catch (IOException e) {
             e.printStackTrace();
         }

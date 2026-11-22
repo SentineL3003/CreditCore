@@ -100,8 +100,10 @@
                                 </HBox>
                                 <TableView fx:id="cliGuarantorsTable" VBox.vgrow="ALWAYS">
                                     <columns>
-                                        <TableColumn fx:id="cliGuarIdCColumn" prefWidth="33.0" text="Клиент" />
-                                        <TableColumn fx:id="cliGuarIDGColumn" prefWidth="127.0" text="Поручитель" />
+                                        <TableColumn fx:id="cliGuarIdCColumn" text="№ Клиента" />
+                                        <TableColumn fx:id="cliGuarFIOCColumn" text="ФИО Клиента" />
+                                        <TableColumn fx:id="cliGuarIdGColumn" text="№ Поручителя" />
+                                        <TableColumn fx:id="cliGuarFIOGColumn" text="ФИО Поручителя" />
                                     </columns>
                                     <columnResizePolicy>
                                         <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
@@ -185,9 +187,7 @@
             </padding>
             <children>
                 <Button fx:id="addClientButton" onAction="#openAddClient" prefHeight="28.0" text="Добавить клиента" />
-                <Button fx:id="deleteClientButton" onAction="#deleteClient" prefHeight="28.0" text="Удалить клиента" />
                 <Button fx:id="addGuarantorButton" onAction="#openAddGuarantor" prefHeight="28.0" text="Добавить поручителя" />
-                <Button onAction="#deleteGuarantor" prefHeight="28.0" text="Удалить поручителя" />
                 <Button mnemonicParsing="false" onAction="#openAddClientGuarantor" prefHeight="28.0" text="Добавить поручителя клиенту" />
                 <Button fx:id="addRequestButton" onAction="#openAddRequest" prefHeight="28.0" text="Подать заявку" />
             <Button mnemonicParsing="false" onAction="#openChangeRequestStatus" prefHeight="28.0" text="Изменить статус заявки" />

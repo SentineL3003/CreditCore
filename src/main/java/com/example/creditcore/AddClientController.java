@@ -19,27 +19,32 @@ public class AddClientController {
     @FXML
     private void onSave() {
         try (Connection conn = Database.getConnection();
-             CallableStatement cs = conn.prepareCall("{call dbo.Добавить_клиента(?, ?, ?, ?, ?, ?)}")) {
+             CallableStatement cs = conn.prepareCall("{call dbo.Добавить_клиента(?, ?, ?, ?, ?, ?, ?)}")) {
 
             cs.setString(1, fullNameField.getText());
             cs.setString(2, passportField.getText());
             cs.setString(3, contactField.getText());
 
             LocalDate date = registrationDatePicker.getValue();
-            if (date == null) cs.setNull(4, Types.DATE);
-            else cs.setDate(4, java.sql.Date.valueOf(date));
+            cs.setDate(4, Date.valueOf(date));
 
             Integer rating = creditRatingSpinner.getValue();
-            if (rating == null) cs.setNull(5, Types.SMALLINT);
-            else cs.setInt(5, rating);
+            cs.setInt(5, rating);
 
             cs.setString(6, statusChoiceBox.getValue());
 
+            cs.registerOutParameter(7, Types.VARCHAR);   // @Error, регистрируется ДО execute()
             cs.execute();
+
+            String error = cs.getString(7);               // NULL, если ошибки не было
+            if (error != null) {
+                showError(error);
+                return;
+            }
             onCancel();
 
         } catch (SQLException e) {
-            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
+            showError(e.getMessage());
         }
     }
 
@@ -55,5 +60,9 @@ public class AddClientController {
     @FXML
     private void onCancel() {
         ((Stage) cancelButton.getScene().getWindow()).close();
+    }
+
+    private void showError(String message) {
+        new Alert(Alert.AlertType.ERROR, message).showAndWait();
     }
 }

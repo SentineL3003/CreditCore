@@ -18,7 +18,7 @@ public class Receipt {
     public Receipt(int idReceipts, int idPayment, LocalDate date, BigDecimal amount) {
         this.idReceipts = idReceipts;
         this.idPayment = idPayment;
-        Date = date;
+        this.Date = date;
         this.amount = amount;
     }
 

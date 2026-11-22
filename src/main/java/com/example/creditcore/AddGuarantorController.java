@@ -9,6 +9,7 @@ import javafx.stage.Stage;
 import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.Types;
 
 public class AddGuarantorController {
     @FXML private TextField fullNameField;
@@ -19,23 +20,31 @@ public class AddGuarantorController {
     @FXML
     private void onSave() {
         try (Connection conn = Database.getConnection();
-            CallableStatement cs = conn.prepareCall("{call dbo.Добавить_поручителя(?, ?, ?)}")) {
+            CallableStatement cs = conn.prepareCall("{call dbo.Добавить_поручителя(?, ?, ?, ?)}")) {
 
             cs.setString(1, fullNameField.getText());
             cs.setString(2, passportField.getText());
             cs.setString(3, contactField.getText());
-
+            cs.registerOutParameter(4, Types.VARCHAR);
             cs.execute();
+
+            String error = cs.getString(4);
+            if (error != null) {
+                showError(error);
+                return;
+            }
             onCancel();
         }
 
         catch (SQLException e) {
-            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
+            showError(e.getMessage());
         }
     }
 
     @FXML
-    private void onCancel() {
-        ((Stage) cancelButton.getScene().getWindow()).close();
+    private void onCancel() { ((Stage) cancelButton.getScene().getWindow()).close(); }
+
+    private void showError(String message) {
+        new Alert(Alert.AlertType.ERROR, message).showAndWait();
     }
 }

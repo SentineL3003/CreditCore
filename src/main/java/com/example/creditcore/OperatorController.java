@@ -5,10 +5,15 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.stage.Stage;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -92,8 +97,7 @@ public class OperatorController {
         try {
             clientsTable.setItems(FXCollections.observableArrayList(Client.findAll()));
         } catch (SQLException e) {
-            new Alert(Alert.AlertType.ERROR,
-                    "Не удалось загрузить клиентов: " + e.getMessage()).showAndWait();
+            new Alert(Alert.AlertType.ERROR, "Не удалось загрузить клиентов: " + e.getMessage()).showAndWait();
         }
     }
 
@@ -101,8 +105,7 @@ public class OperatorController {
         try {
             contractsTable.setItems(FXCollections.observableArrayList(CreditContract.findAll()));
         } catch (SQLException e) {
-            new Alert(Alert.AlertType.ERROR,
-                    "Не удалось загрузить договоры: " + e.getMessage()).showAndWait();
+            new Alert(Alert.AlertType.ERROR, "Не удалось загрузить договоры: " + e.getMessage()).showAndWait();
         }
     }
 
@@ -110,8 +113,7 @@ public class OperatorController {
         try {
             graficTable.setItems(FXCollections.observableArrayList(PaymentGrafic.findAll()));
         } catch (SQLException e) {
-            new Alert(Alert.AlertType.ERROR,
-                    "Не удалось загрузить график: " + e.getMessage()).showAndWait();
+            new Alert(Alert.AlertType.ERROR, "Не удалось загрузить график: " + e.getMessage()).showAndWait();
         }
     }
 
@@ -119,8 +121,33 @@ public class OperatorController {
         try {
             receiptsTable.setItems(FXCollections.observableArrayList(Receipt.findAll()));
         } catch (SQLException e) {
-            new Alert(Alert.AlertType.ERROR,
-                    "Не удалось загрузить поступления: " + e.getMessage()).showAndWait();
+            new Alert(Alert.AlertType.ERROR, "Не удалось загрузить поступления: " + e.getMessage()).showAndWait();
+        }
+    }
+
+    @FXML
+    private void openAddReceipt() {
+        PaymentGrafic selected = graficTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            new Alert(Alert.AlertType.INFORMATION, "Выберите платеж в таблице").showAndWait();
+            return;
+        }
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("addReceipt-view.fxml"));
+            Parent root = loader.load();
+
+            AddReceiptController controller = loader.getController();
+            controller.setIdReceipt(selected.getIdPayment());
+
+            Stage stage = new Stage();
+            stage.setTitle("Новое поступление");
+            stage.setScene(new Scene(root));
+            stage.setOnHidden(e -> loadReceipts());
+            stage.setOnHidden(e -> loadGrafic()); // выполнится, когда окно закроется
+            stage.show();
+        }
+        catch(IOException e) {
+            e.printStackTrace();
         }
     }
 

@@ -36,7 +36,7 @@ public class AddRequestController {
     }
 
     @FXML
-    private void initialize() {
+        private void initialize() {
         submitDatePicker.setValue(LocalDate.now());
     }
 
@@ -45,23 +45,30 @@ public class AddRequestController {
         try (Connection conn = Database.getConnection();
              CallableStatement cs = conn.prepareCall("{call dbo.Добавить_заявку(?, ?, ?, ?, ?, ?, ?)}")) {
 
-            cs.setInt(1, Integer.parseInt(clientField.getText().trim()));
+            cs.setInt(1, Integer.parseInt(clientField.getText()));
 
             LocalDate date = submitDatePicker.getValue();
             if (date == null) cs.setNull(2, Types.DATE);
             else cs.setDate(2, java.sql.Date.valueOf(date));
 
-            cs.setInt(3, Integer.parseInt(employeeField.getText().trim()));
-            cs.setBigDecimal(4, new BigDecimal(amountField.getText().trim()));
-            cs.setInt(5, Integer.parseInt(termField.getText().trim()));
-            cs.setString(6, purposeField.getText().trim());
-            cs.setString(7, "На рассмотрении");
+            cs.setInt(3, Integer.parseInt(employeeField.getText()));
+            cs.setBigDecimal(4, new BigDecimal(amountField.getText()));
+            cs.setInt(5, Integer.parseInt(termField.getText()));
+            cs.setString(6, purposeField.getText());
 
+            cs.registerOutParameter(7, Types.VARCHAR);
             cs.execute();
+
+            String error = cs.getString(7);
+
+            if (error != null) {
+                showError(error);
+                return;
+            }
+
             onCancel();
-
-
-        } catch (SQLException e) {
+        }
+        catch (SQLException e) {
             showError(e.getMessage());
         }
     }

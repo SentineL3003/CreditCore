@@ -152,9 +152,7 @@
                 <Insets bottom="12.0" left="12.0" right="12.0" top="5.0" />
             </padding>
             <children>
-                <Button fx:id="addClientButton"  prefHeight="30.0" prefWidth="150.0" text="Заполнить платёж" />
-                <Button fx:id="deleteClientButton" prefHeight="30.0" text="Добавить поступление" />
-                <Button fx:id="addGuarantorButton"  prefHeight="30.0" text="Закрыть договор" />
+                <Button onAction="#openAddReceipt" prefHeight="30.0" text="Добавить поступление" />
             </children>
         </HBox>
     </children>
