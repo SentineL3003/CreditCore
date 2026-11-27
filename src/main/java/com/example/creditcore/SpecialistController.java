@@ -235,7 +235,7 @@ public class SpecialistController {
 
             // передаём в окно клиента из таблицы и сотрудника из сессии
             AddRequestController controller = loader.getController();
-            controller.setClient(selected.getId());
+            controller.setClient(selected.getId(), selected.getFIO());
             controller.setEmployee(Session.getEmployeeId());
 
             Stage stage = new Stage();

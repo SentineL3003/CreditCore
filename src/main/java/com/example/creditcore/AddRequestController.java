@@ -15,7 +15,8 @@ import java.sql.Types;
 import java.time.LocalDate;
 
 public class AddRequestController {
-    @FXML private TextField clientField;;
+    @FXML private TextField idClientField;
+    @FXML private TextField FioClientField;
     @FXML private TextField employeeField;
     @FXML private DatePicker submitDatePicker;
     @FXML private TextField amountField;
@@ -24,9 +25,10 @@ public class AddRequestController {
     @FXML private Button cancelButton;
 
     // Вызывается из SpecialistController до показа окна: клиент, выбранный в таблице
-    public void setClient(int clientId) {
-        clientField.setText(String.valueOf(clientId));
-        clientField.setEditable(false);   // уберите строку, если номер клиента можно менять
+    public void setClient(int clientId, String clientFio) {
+        idClientField.setText(String.valueOf(clientId));
+        FioClientField.setText(clientFio);
+        idClientField.setEditable(false);
     }
 
     // Вызывается из SpecialistController до показа окна: сотрудник из сессии
@@ -36,7 +38,7 @@ public class AddRequestController {
     }
 
     @FXML
-        private void initialize() {
+    private void initialize() {
         submitDatePicker.setValue(LocalDate.now());
     }
 
@@ -45,27 +47,35 @@ public class AddRequestController {
         try (Connection conn = Database.getConnection();
              CallableStatement cs = conn.prepareCall("{call dbo.Добавить_заявку(?, ?, ?, ?, ?, ?, ?)}")) {
 
-            cs.setInt(1, Integer.parseInt(clientField.getText()));
+            cs.setInt(1, Integer.parseInt(idClientField.getText()));
 
             LocalDate date = submitDatePicker.getValue();
-            if (date == null) cs.setNull(2, Types.DATE);
-            else cs.setDate(2, java.sql.Date.valueOf(date));
-
+            cs.setDate(2, java.sql.Date.valueOf(date));
             cs.setInt(3, Integer.parseInt(employeeField.getText()));
-            cs.setBigDecimal(4, new BigDecimal(amountField.getText()));
-            cs.setInt(5, Integer.parseInt(termField.getText()));
-            cs.setString(6, purposeField.getText());
 
+            BigDecimal amount = new BigDecimal(amountField.getText().trim());
+            if (amount.signum() <= 0) {
+                showError("Сумма должны быть больше нуля");
+                return;
+            }
+            cs.setBigDecimal(4, amount);
+
+            int term = Integer.parseInt(termField.getText());
+            if (term <= 0) {
+                showError("Срок должны быть больше нуля");
+                return;
+            }
+            cs.setInt(5, term);
+
+            cs.setString(6, purposeField.getText());
             cs.registerOutParameter(7, Types.VARCHAR);
             cs.execute();
 
             String error = cs.getString(7);
-
             if (error != null) {
                 showError(error);
                 return;
             }
-
             onCancel();
         }
         catch (SQLException e) {

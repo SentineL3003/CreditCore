@@ -33,10 +33,10 @@ public class AddClientController {
 
             cs.setString(6, statusChoiceBox.getValue());
 
-            cs.registerOutParameter(7, Types.VARCHAR);   // @Error, регистрируется ДО execute()
+            cs.registerOutParameter(7, Types.VARCHAR);
             cs.execute();
 
-            String error = cs.getString(7);               // NULL, если ошибки не было
+            String error = cs.getString(7);
             if (error != null) {
                 showError(error);
                 return;

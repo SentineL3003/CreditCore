@@ -22,11 +22,11 @@ public class LoginController {
 
     @FXML
     private void initialize() {
-        roleBox.getItems().setAll("Кредитный специалист", "Оператор по платежам");
+        roleBox.getItems().setAll("Кредитный специалист", "Оператор по платежам", "Администратор");
     }
 
     @FXML
-    protected void login() throws IOException {
+    protected void login() {
         String login = loginField.getText().trim();
         String chosenRole = roleBox.getValue();
 
@@ -34,10 +34,8 @@ public class LoginController {
             errorLabel.setText("Выберите роль и введите логин");
             return;
         }
-
-        String sql = "SELECT Номер_сотрудника, ФИО, Должность FROM Сотрудник WHERE Логин = ?";
         try (Connection conn = Database.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+             PreparedStatement ps = conn.prepareStatement("SELECT Номер_сотрудника, ФИО, Должность FROM Сотрудник WHERE Логин = ?")) {
 
             ps.setString(1, login);
             try (ResultSet rs = ps.executeQuery()) {
@@ -63,6 +61,9 @@ public class LoginController {
         String fxml;
         if (Session.getPosition().equals("Кредитный специалист")) {
             fxml = "specialist-view.fxml";
+        }
+        else if (Session.getPosition().equals("Администратор")) {
+            fxml = "admin-view.fxml";
         }
         else {
             fxml = "operator-view.fxml";

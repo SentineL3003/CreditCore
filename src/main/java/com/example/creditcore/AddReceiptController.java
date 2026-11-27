@@ -36,6 +36,8 @@ public class AddReceiptController {
             cs.setInt(1, Integer.parseInt(idReceiptField.getText()));
             LocalDate date = datePicker.getValue();
             cs.setDate(2, java.sql.Date.valueOf(date));
+
+
             cs.setBigDecimal(3, new BigDecimal(amountField.getText()));
             cs.registerOutParameter(4, Types.VARCHAR);
             cs.execute();

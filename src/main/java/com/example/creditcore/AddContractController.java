@@ -20,6 +20,7 @@ public class AddContractController {
     @FXML
     private void initialize() {
         repaymentScheduleBox.getItems().addAll("Аннуитетная", "Дифференцированная");
+        beginDatePicker.setValue(LocalDate.now());
     }
 
     public void setContract(int requestId) {
@@ -29,22 +30,43 @@ public class AddContractController {
 
     @FXML
     private void onSave() {
+
+
         try (Connection conn = Database.getConnection();
              CallableStatement cs = conn.prepareCall("{call dbo.Заключить_договор(?, ?, ?, ?, ?, ?, ?)}")) {
 
             LocalDate beginDate = beginDatePicker.getValue();
-            if (beginDate == null) cs.setNull(1, Types.DATE);
-            else cs.setDate(1, java.sql.Date.valueOf(beginDate));
-
+            cs.setDate(1, java.sql.Date.valueOf(beginDate));
             cs.setInt(2, Integer.parseInt(requestField.getText().trim()));
 
-            cs.setBigDecimal(3, new BigDecimal(amountField.getText().trim()));
-            cs.setBigDecimal(4, new BigDecimal(percentField.getText().trim()));
+            BigDecimal amount = null;
+            String amountText = amountField.getText().trim();
+
+            if (!amountText.isEmpty()) {
+                amount = new BigDecimal(amountText);
+                if (amount.signum() < 0) {
+                    showError("Сумма не может быть отрицательной");
+                    return;
+                }
+            }
+            if (amount == null) cs.setNull(3, Types.DECIMAL);
+            else
+                cs.setBigDecimal(3, amount);
+
+            BigDecimal percent = new BigDecimal(percentField.getText().trim());
+            if (percent.signum() <= 0) {
+                showError("Проценты должны быть больше нуля");
+                return;
+            }
+            cs.setBigDecimal(4, percent);
             cs.setString(5, repaymentScheduleBox.getValue());
 
             LocalDate endDate = endDatePicker.getValue();
-            if (endDate == null) cs.setNull(6, Types.DATE);
-            else cs.setDate(6, java.sql.Date.valueOf(endDate));
+            if (endDate == null) {
+                showError("Введите дату окончания");
+                return;
+            }
+            cs.setDate(6, java.sql.Date.valueOf(endDate));
 
             cs.registerOutParameter(7, Types.VARCHAR);
             cs.execute();
