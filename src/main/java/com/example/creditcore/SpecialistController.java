@@ -19,10 +19,18 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 
 public class SpecialistController {
-    @FXML private Button addClientButton;
     @FXML private TextField clientSearch;
+    @FXML private TextField guarSearch;
+    @FXML private TextField reqSearch;
+    @FXML private TextField contSearch;
     private final ObservableList<Client> clients = FXCollections.observableArrayList();
+    private final ObservableList<Guarantor> guarantors = FXCollections.observableArrayList();
+    private final ObservableList<Request> requests = FXCollections.observableArrayList();
+    private final ObservableList<CreditContract> contracts = FXCollections.observableArrayList();
     @FXML private ComboBox<String> clientSearchBy;
+    @FXML private ComboBox<String> guarSearchBy;
+    @FXML private ComboBox<String> reqSearchBy;
+    @FXML private ComboBox<String> contSearchBy;
 
     //    ТАБЛИЦЫ
     // Клиент
@@ -105,18 +113,99 @@ public class SpecialistController {
         contEndDateColumnColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getEndDate()));
         contStatusColumnColumn.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getStatus()));
 
+        // ПОИСК В ТАБЛИЦАХ
+        // КЛИЕНТ
+        clientSearchBy.setItems(FXCollections.observableArrayList("ФИО", "Паспорт", "Контакт", "Статус"));
+        clientSearchBy.setValue("ФИО");
+
         FilteredList<Client> filteredClients = new FilteredList<>(clients, c -> true);
         clientsTable.setItems(filteredClients);
 
         clientSearch.textProperty().addListener((obs, oldText, newText) -> {
             String text = newText.trim().toLowerCase();
-            filteredClients.setPredicate(client ->
-                    text.isEmpty()
-                            || client.getFIO().toLowerCase().contains(text)
-                            || client.getPassport().toLowerCase().contains(text)
-                            || client.getContact().toLowerCase().contains(text)
-                            || client.getStatus().toLowerCase().contains(text));
+            String by = clientSearchBy.getValue();
+
+            filteredClients.setPredicate(client -> {
+                if (text.isEmpty()) return true;
+
+                return switch (by) {
+                    case "ФИО" -> client.getFIO().toLowerCase().contains(text);
+                    case "Паспорт" -> client.getPassport().toLowerCase().contains(text);
+                    case "Контакт" -> client.getContact().toLowerCase().contains(text);
+                    default -> client.getStatus().toLowerCase().contains(text);
+                };
+            });
         });
+
+        // ПОРУЧИТЕЛЬ
+        guarSearchBy.setItems(FXCollections.observableArrayList("ФИО", "Паспорт", "Контакт"));
+        guarSearchBy.setValue("ФИО");
+
+        FilteredList<Guarantor> filteredGuar = new FilteredList<>(guarantors, c -> true);
+        guarantorsTable.setItems(filteredGuar);
+
+        guarSearch.textProperty().addListener((obs, oldText, newText) -> {
+            String text = newText.trim().toLowerCase();
+            String by = guarSearchBy.getValue();
+
+            filteredGuar.setPredicate(guarantor -> {
+                if (text.isEmpty()) return true;
+
+                return switch (by) {
+                    case "ФИО" -> guarantor.getFIO().toLowerCase().contains(text);
+                    case "Паспорт" -> guarantor.getPassport().toLowerCase().contains(text);
+                    case "Контакт" -> guarantor.getContact().toLowerCase().contains(text);
+                    default -> throw new IllegalStateException("Unexpected value: " + by);
+                };
+            });
+        });
+
+        // ЗАЯВКА
+        reqSearchBy.setItems(FXCollections.observableArrayList("Клиент", "Сотрудник", "Сумма", "Статус"));
+        reqSearchBy.setValue("Клиент");
+
+        FilteredList<Request> filteredReq = new FilteredList<>(requests, c -> true);
+        requestsTable.setItems(filteredReq);
+
+        reqSearch.textProperty().addListener((obs, oldText, newText) -> {
+            String text = newText.trim().toLowerCase();
+            String by = reqSearchBy.getValue();
+
+            filteredReq.setPredicate(request -> {
+                if (text.isEmpty()) return true;
+
+                return switch (by) {
+                    case "Клиент" -> String.valueOf(request.getClientId()).equals(text);
+                    case "Сотрудник" -> String.valueOf(request.getEmployeeId()).equals(text);
+                    case "Сумма" -> String.valueOf(request.getAmount()).contains(text);
+                    default -> request.getStatus().toLowerCase().contains(text);
+                };
+            });
+        });
+
+        // ДОГОВОР
+        contSearchBy.setItems(FXCollections.observableArrayList("№ Заявки", "Сумма", "Схема погашения", "Статус"));
+        contSearchBy.setValue("Заявка");
+
+        FilteredList<CreditContract> filteredCont = new FilteredList<>(contracts, c -> true);
+        contractsTable.setItems(filteredCont);
+
+        contSearch.textProperty().addListener((obs, oldText, newText) -> {
+            String text = newText.trim().toLowerCase();
+            String by = contSearchBy.getValue();
+
+            filteredCont.setPredicate(contract -> {
+                if (text.isEmpty()) return true;
+
+                return switch (by) {
+                    case "Заявка" -> String.valueOf(contract.getRequestId()).contains(text);
+                    case "Сумма" -> String.valueOf(contract.getAmount()).contains(text);
+                    case "Схема погашения" -> String.valueOf(contract.getRepaymentSchedule()).contains(text);
+                    default -> contract.getStatus().toLowerCase().contains(text);
+                };
+            });
+        });
+
 
         loadClients();
         loadGuarantors();
@@ -136,7 +225,7 @@ public class SpecialistController {
 
     private void loadGuarantors() {
         try {
-            guarantorsTable.setItems(FXCollections.observableArrayList(Guarantor.findAll()));
+            guarantors.setAll(Guarantor.findAll());
         } catch (SQLException e) {
             new Alert(Alert.AlertType.ERROR,
                     "Не удалось загрузить поручителей: " + e.getMessage()).showAndWait();
@@ -154,7 +243,7 @@ public class SpecialistController {
 
     private void loadRequests() {
         try {
-            requestsTable.setItems(FXCollections.observableArrayList(Request.findAll()));
+            requests.setAll(Request.findAll());
         } catch (SQLException e) {
             new Alert(Alert.AlertType.ERROR,
                     "Не удалось загрузить заявки: " + e.getMessage()).showAndWait();
@@ -163,7 +252,7 @@ public class SpecialistController {
 
     private void loadContracts() {
         try {
-            contractsTable.setItems(FXCollections.observableArrayList(CreditContract.findAll()));
+            contracts.setAll(CreditContract.findAll());
         } catch (SQLException e) {
             new Alert(Alert.AlertType.ERROR,
                     "Не удалось загрузить договоры: " + e.getMessage()).showAndWait();

@@ -4,13 +4,13 @@ import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
+import javafx.scene.control.*;
 import javafx.stage.Stage;
 
 import java.io.IOException;
@@ -19,6 +19,19 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 
 public class OperatorController {
+    @FXML private TextField clientSearch;
+    @FXML private TextField contSearch;
+    @FXML private TextField grafSearch;
+    @FXML private TextField recSearch;
+    private final ObservableList<Client> clients = FXCollections.observableArrayList();
+    private final ObservableList<CreditContract> contracts = FXCollections.observableArrayList();
+    private final ObservableList<PaymentGrafic> grafics = FXCollections.observableArrayList();
+    private final ObservableList<Receipt> receipts = FXCollections.observableArrayList();
+    @FXML private ComboBox<String> clientSearchBy;
+    @FXML private ComboBox<String> contSearchBy;
+    @FXML private ComboBox<String> grafSearchBy;
+    @FXML private ComboBox<String> recSearchBy;
+
     //    ТАБЛИЦЫ
     // Клиент
     @FXML private TableView<Client> clientsTable;
@@ -87,6 +100,95 @@ public class OperatorController {
         reqDateColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getDate()));
         reqAmountColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getAmount()));
 
+        // ПОИСК В ТАБЛИЦАХ
+        // КЛИЕНТ
+        clientSearchBy.setItems(FXCollections.observableArrayList("ФИО", "Паспорт", "Контакт", "Статус"));
+        clientSearchBy.setValue("ФИО");
+
+        FilteredList<Client> filteredClients = new FilteredList<>(clients, c -> true);
+        clientsTable.setItems(filteredClients);
+
+        clientSearch.textProperty().addListener((obs, oldText, newText) -> {
+            String text = newText.trim().toLowerCase();
+            String by = clientSearchBy.getValue();
+
+            filteredClients.setPredicate(client -> {
+                if (text.isEmpty()) return true;
+
+                return switch (by) {
+                    case "ФИО" -> client.getFIO().toLowerCase().contains(text);
+                    case "Паспорт" -> client.getPassport().toLowerCase().contains(text);
+                    case "Контакт" -> client.getContact().toLowerCase().contains(text);
+                    default -> client.getStatus().toLowerCase().contains(text);
+                };
+            });
+        });
+
+        // ДОГОВОР
+        contSearchBy.setItems(FXCollections.observableArrayList("№ Заявки", "Сумма", "Схема погашения", "Статус"));
+        contSearchBy.setValue("№ Заявки");
+
+        FilteredList<CreditContract> filteredCont = new FilteredList<>(contracts, c -> true);
+        contractsTable.setItems(filteredCont);
+
+        contSearch.textProperty().addListener((obs, oldText, newText) -> {
+            String text = newText.trim().toLowerCase();
+            String by = contSearchBy.getValue();
+
+            filteredCont.setPredicate(contract -> {
+                if (text.isEmpty()) return true;
+
+                return switch (by) {
+                    case "№ Заявки" -> String.valueOf(contract.getRequestId()).equals(text);
+                    case "Сумма" -> String.valueOf(contract.getAmount()).contains(text);
+                    case "Схема погашения" -> String.valueOf(contract.getRepaymentSchedule()).contains(text);
+                    default -> contract.getStatus().toLowerCase().contains(text);
+                };
+            });
+        });
+
+        // ГРАФИК
+        grafSearchBy.setItems(FXCollections.observableArrayList("№ Договора", "Пенни"));
+        grafSearchBy.setValue("№ Договора");
+
+        FilteredList<PaymentGrafic> filteredGraf = new FilteredList<>(grafics, c -> true);
+        graficTable.setItems(filteredGraf);
+
+        grafSearch.textProperty().addListener((obs, oldText, newText) -> {
+            String text = newText.trim().toLowerCase();
+            String by = grafSearchBy.getValue();
+
+            filteredGraf.setPredicate(grafic -> {
+                if (text.isEmpty()) return true;
+
+                return switch (by) {
+                    case "№ Договора" -> String.valueOf(grafic.getIdContract()).equals(text);
+                    default -> throw new IllegalStateException("Unexpected value: " + by);
+                };
+            });
+        });
+
+        // ПОСТУПЛЕНИЯ
+        recSearchBy.setItems(FXCollections.observableArrayList("№ Платежа"));
+        recSearchBy.setValue("№ Платежа");
+
+        FilteredList<Receipt> filteredRec = new FilteredList<>(receipts, c -> true);
+        receiptsTable.setItems(filteredRec);
+
+        recSearch.textProperty().addListener((obs, oldText, newText) -> {
+            String text = newText.trim().toLowerCase();
+            String by = recSearchBy.getValue();
+
+            filteredRec.setPredicate(receipt -> {
+                if (text.isEmpty()) return true;
+
+                return switch (by) {
+                    case "№ Платежа" -> String.valueOf(receipt.getIdPayment()).equals(text);
+                    default -> throw new IllegalStateException("Unexpected value: " + by);
+                };
+            });
+        });
+
         loadClients();
         loadContracts();
         loadGrafic();
@@ -95,7 +197,7 @@ public class OperatorController {
 
     private void loadClients() {
         try {
-            clientsTable.setItems(FXCollections.observableArrayList(Client.findAll()));
+            clients.setAll(Client.findAll());
         } catch (SQLException e) {
             new Alert(Alert.AlertType.ERROR, "Не удалось загрузить клиентов: " + e.getMessage()).showAndWait();
         }
@@ -103,7 +205,7 @@ public class OperatorController {
 
     private void loadContracts() {
         try {
-            contractsTable.setItems(FXCollections.observableArrayList(CreditContract.findAll()));
+            contracts.setAll(CreditContract.findAll());
         } catch (SQLException e) {
             new Alert(Alert.AlertType.ERROR, "Не удалось загрузить договоры: " + e.getMessage()).showAndWait();
         }
@@ -111,7 +213,7 @@ public class OperatorController {
 
     private void loadGrafic() {
         try {
-            graficTable.setItems(FXCollections.observableArrayList(PaymentGrafic.findAll()));
+            grafics.setAll(PaymentGrafic.findAll());
         } catch (SQLException e) {
             new Alert(Alert.AlertType.ERROR, "Не удалось загрузить график: " + e.getMessage()).showAndWait();
         }
@@ -119,7 +221,7 @@ public class OperatorController {
 
     private void loadReceipts() {
         try {
-            receiptsTable.setItems(FXCollections.observableArrayList(Receipt.findAll()));
+            receipts.setAll(Receipt.findAll());
         } catch (SQLException e) {
             new Alert(Alert.AlertType.ERROR, "Не удалось загрузить поступления: " + e.getMessage()).showAndWait();
         }
