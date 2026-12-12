@@ -1,6 +1,5 @@
 package com.example.creditcore;
 
-import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
@@ -21,16 +20,23 @@ import java.time.LocalDate;
 public class SpecialistController {
     @FXML private TextField clientSearch;
     @FXML private TextField guarSearch;
+    @FXML private TextField cliGuarSearch;
     @FXML private TextField reqSearch;
     @FXML private TextField contSearch;
+    @FXML private TextField grafSearch;
     private final ObservableList<Client> clients = FXCollections.observableArrayList();
     private final ObservableList<Guarantor> guarantors = FXCollections.observableArrayList();
+    private final ObservableList<ClientGuarantor> clientGuarantors = FXCollections.observableArrayList();
     private final ObservableList<Request> requests = FXCollections.observableArrayList();
     private final ObservableList<CreditContract> contracts = FXCollections.observableArrayList();
+    private final ObservableList<PaymentGrafic> grafics = FXCollections.observableArrayList();
     @FXML private ComboBox<String> clientSearchBy;
     @FXML private ComboBox<String> guarSearchBy;
+    @FXML private ComboBox<String> cliGuarSearchBy;
     @FXML private ComboBox<String> reqSearchBy;
     @FXML private ComboBox<String> contSearchBy;
+    @FXML private ComboBox<String> grafSearchBy;
+    @FXML private Label employeeInfo;
 
     //    ТАБЛИЦЫ
     // Клиент
@@ -40,7 +46,6 @@ public class SpecialistController {
     @FXML private TableColumn<Client, String> passportColumn;
     @FXML private TableColumn<Client, String> contactColumn;
     @FXML private TableColumn<Client, LocalDate> dateColumn;
-    @FXML private TableColumn<Client, Integer> ratingColumn;
     @FXML private TableColumn<Client, String> statusColumn;
     // Поручитель
     @FXML private TableView<Guarantor> guarantorsTable;
@@ -67,6 +72,7 @@ public class SpecialistController {
     // Кредитный контракт
     @FXML private TableView<CreditContract> contractsTable;
     @FXML private TableColumn<CreditContract, Integer> contIdColumn;
+    @FXML private TableColumn<CreditContract, String> contFIOIdColumn;
     @FXML private TableColumn<CreditContract, LocalDate> contBeginDateColumn;
     @FXML private TableColumn<CreditContract, Integer> contRequestIdColumn;
     @FXML private TableColumn<CreditContract, BigDecimal> contAmountColumn;
@@ -74,6 +80,14 @@ public class SpecialistController {
     @FXML private TableColumn<CreditContract, String> contRepaymentScheduleColumn;
     @FXML private TableColumn<CreditContract, LocalDate> contEndDateColumnColumn;
     @FXML private TableColumn<CreditContract, String> contStatusColumnColumn;
+    // График платежей
+    @FXML private TableView<PaymentGrafic> graficTable;
+    @FXML private TableColumn<PaymentGrafic, Integer> grafIdPaymentColumn;
+    @FXML private TableColumn<PaymentGrafic, Integer> grafIdContractColumn;
+    @FXML private TableColumn<PaymentGrafic, LocalDate> grafDatePlanColumn;
+    @FXML private TableColumn<PaymentGrafic, BigDecimal> grafAmounPlanColumn;
+    @FXML private TableColumn<PaymentGrafic, LocalDate> grafDateFactColumn;
+    @FXML private TableColumn<PaymentGrafic, BigDecimal> grafAmounFactColumn;
 
     @FXML
     private void initialize() {
@@ -82,7 +96,6 @@ public class SpecialistController {
         passportColumn.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getPassport()));
         contactColumn.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getContact()));
         dateColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getRegistrationDate()));
-        ratingColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getRating()));
         statusColumn.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getStatus()));
 
         guarIdColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getId()));
@@ -106,6 +119,7 @@ public class SpecialistController {
 
         contIdColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getId()));
         contBeginDateColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getBeginDate()));
+        contFIOIdColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getFIO()));
         contRequestIdColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getRequestId()));
         contAmountColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getAmount()));
         contPercentColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getPercent()));
@@ -113,9 +127,16 @@ public class SpecialistController {
         contEndDateColumnColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getEndDate()));
         contStatusColumnColumn.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getStatus()));
 
+        grafIdPaymentColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getIdPayment()));
+        grafIdContractColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getIdContract()));
+        grafDatePlanColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getDatePlan()));
+        grafAmounPlanColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getAmountPlan()));
+        grafDateFactColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getDateFact()));
+        grafAmounFactColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getAmountFact()));
+
         // ПОИСК В ТАБЛИЦАХ
         // КЛИЕНТ
-        clientSearchBy.setItems(FXCollections.observableArrayList("ФИО", "Паспорт", "Контакт", "Статус"));
+        clientSearchBy.setItems(FXCollections.observableArrayList("ФИО", "Паспорт", "Контактные данные", "Статус"));
         clientSearchBy.setValue("ФИО");
 
         FilteredList<Client> filteredClients = new FilteredList<>(clients, c -> true);
@@ -131,14 +152,14 @@ public class SpecialistController {
                 return switch (by) {
                     case "ФИО" -> client.getFIO().toLowerCase().contains(text);
                     case "Паспорт" -> client.getPassport().toLowerCase().contains(text);
-                    case "Контакт" -> client.getContact().toLowerCase().contains(text);
+                    case "Контактные данные" -> client.getContact().toLowerCase().contains(text);
                     default -> client.getStatus().toLowerCase().contains(text);
                 };
             });
         });
 
         // ПОРУЧИТЕЛЬ
-        guarSearchBy.setItems(FXCollections.observableArrayList("ФИО", "Паспорт", "Контакт"));
+        guarSearchBy.setItems(FXCollections.observableArrayList("ФИО", "Паспорт", "Контактные данные"));
         guarSearchBy.setValue("ФИО");
 
         FilteredList<Guarantor> filteredGuar = new FilteredList<>(guarantors, c -> true);
@@ -154,14 +175,34 @@ public class SpecialistController {
                 return switch (by) {
                     case "ФИО" -> guarantor.getFIO().toLowerCase().contains(text);
                     case "Паспорт" -> guarantor.getPassport().toLowerCase().contains(text);
-                    case "Контакт" -> guarantor.getContact().toLowerCase().contains(text);
-                    default -> throw new IllegalStateException("Unexpected value: " + by);
+                    default -> guarantor.getContact().toLowerCase().contains(text);
+                };
+            });
+        });
+
+        //КЛИЕНТ/ПОРУЧИТЕЛЬ
+        cliGuarSearchBy.setItems(FXCollections.observableArrayList("ФИО Клиента", "ФИО Поручителя"));
+        cliGuarSearchBy.setValue("ФИО Клиента");
+
+        FilteredList<ClientGuarantor> filteredCliGuar = new FilteredList<>(clientGuarantors, c -> true);
+        cliGuarantorsTable.setItems(filteredCliGuar);
+
+        cliGuarSearch.textProperty().addListener((obs, oldText, newText) -> {
+            String text = newText.trim().toLowerCase();
+            String by = cliGuarSearchBy.getValue();
+
+            filteredCliGuar.setPredicate(clientGuarantor -> {
+                if (text.isEmpty()) return true;
+
+                return switch (by) {
+                    case "ФИО Клиента" -> clientGuarantor.getClintFIO().toLowerCase().contains(text);
+                    default -> clientGuarantor.getGuarantorFIO().toLowerCase().contains(text);
                 };
             });
         });
 
         // ЗАЯВКА
-        reqSearchBy.setItems(FXCollections.observableArrayList("Клиент", "Сотрудник", "Сумма", "Статус"));
+        reqSearchBy.setItems(FXCollections.observableArrayList("Клиент", "Сотрудник", "Дата подачи","Сумма", "Статус"));
         reqSearchBy.setValue("Клиент");
 
         FilteredList<Request> filteredReq = new FilteredList<>(requests, c -> true);
@@ -177,6 +218,7 @@ public class SpecialistController {
                 return switch (by) {
                     case "Клиент" -> String.valueOf(request.getClientId()).equals(text);
                     case "Сотрудник" -> String.valueOf(request.getEmployeeId()).equals(text);
+                    case "Дата подачи" -> String.valueOf(request.getDate()).contains(text);
                     case "Сумма" -> String.valueOf(request.getAmount()).contains(text);
                     default -> request.getStatus().toLowerCase().contains(text);
                 };
@@ -185,7 +227,7 @@ public class SpecialistController {
 
         // ДОГОВОР
         contSearchBy.setItems(FXCollections.observableArrayList("№ Заявки", "Сумма", "Схема погашения", "Статус"));
-        contSearchBy.setValue("Заявка");
+        contSearchBy.setValue("№ Заявки");
 
         FilteredList<CreditContract> filteredCont = new FilteredList<>(contracts, c -> true);
         contractsTable.setItems(filteredCont);
@@ -198,7 +240,7 @@ public class SpecialistController {
                 if (text.isEmpty()) return true;
 
                 return switch (by) {
-                    case "Заявка" -> String.valueOf(contract.getRequestId()).contains(text);
+                    case "№ Заявки" -> String.valueOf(contract.getRequestId()).contains(text);
                     case "Сумма" -> String.valueOf(contract.getAmount()).contains(text);
                     case "Схема погашения" -> String.valueOf(contract.getRepaymentSchedule()).contains(text);
                     default -> contract.getStatus().toLowerCase().contains(text);
@@ -206,12 +248,34 @@ public class SpecialistController {
             });
         });
 
+        grafSearchBy.setItems(FXCollections.observableArrayList("№ Договора"));
+        grafSearchBy.setValue("№ Договора");
+
+        FilteredList<PaymentGrafic> filteredGraf = new FilteredList<>(grafics, c -> true);
+        graficTable.setItems(filteredGraf);
+
+        grafSearch.textProperty().addListener((obs, oldText, newText) -> {
+            String text = newText.trim().toLowerCase();
+            String by = grafSearchBy.getValue();
+
+            filteredGraf.setPredicate(grafic -> {
+                if (text.isEmpty()) return true;
+
+                return switch (by) {
+                    case "№ Договора" -> String.valueOf(grafic.getIdContract()).equals(text);
+                    default -> throw new IllegalStateException("Unexpected value: " + by);
+                };
+            });
+        });
 
         loadClients();
         loadGuarantors();
         loadClientGuarantors();
         loadRequests();
         loadContracts();
+        loadGrafic();
+
+        employeeInfo.setText("(" + Session.getEmployeeId() + "): " + Session.getEmployeeFIO());
     }
 
     private void loadClients() {
@@ -234,7 +298,7 @@ public class SpecialistController {
 
     private void loadClientGuarantors() {
         try {
-            cliGuarantorsTable.setItems(FXCollections.observableArrayList(ClientGuarantor.findAll()));
+            clientGuarantors.setAll(ClientGuarantor.findAll());
         } catch (SQLException e) {
             new Alert(Alert.AlertType.ERROR,
                     "Не удалось загрузить клиент/поручитель: " + e.getMessage()).showAndWait();
@@ -256,6 +320,14 @@ public class SpecialistController {
         } catch (SQLException e) {
             new Alert(Alert.AlertType.ERROR,
                     "Не удалось загрузить договоры: " + e.getMessage()).showAndWait();
+        }
+    }
+
+    private void loadGrafic() {
+        try {
+            grafics.setAll(PaymentGrafic.findAll());
+        } catch (SQLException e) {
+            new Alert(Alert.AlertType.ERROR, "Не удалось загрузить график: " + e.getMessage()).showAndWait();
         }
     }
 
@@ -318,19 +390,26 @@ public class SpecialistController {
             return;
         }
 
+        if ("Должник".equalsIgnoreCase(selected.getStatus())) {
+            new Alert(Alert.AlertType.ERROR,
+                    "Клиент со статусом «Должник» не может оформить заявку").showAndWait();
+            return;
+        }
+
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("addRequest-view.fxml"));
             Parent root = loader.load();
 
-            // передаём в окно клиента из таблицы и сотрудника из сессии
             AddRequestController controller = loader.getController();
             controller.setClient(selected.getId(), selected.getFIO());
-            controller.setEmployee(Session.getEmployeeId());
 
             Stage stage = new Stage();
             stage.setTitle("Новая заявка");
             stage.setScene(new Scene(root));
-            stage.setOnHidden(e -> loadRequests());
+            stage.setOnHidden(e -> {
+                loadRequests();
+                loadClients();
+            });
             stage.show();
 
         } catch (IOException e) {
@@ -373,6 +452,19 @@ public class SpecialistController {
         }
 
         try {
+            int active = Client.countActiveContracts(selected.getClientId());
+            if (active >= 3) {
+                new Alert(Alert.AlertType.ERROR,
+                        "У клиента уже 3 действующих договора, оформить новый нельзя").showAndWait();
+                return;
+            }
+        } catch (SQLException e) {
+            new Alert(Alert.AlertType.ERROR,
+                    "Не удалось проверить договоры клиента: " + e.getMessage()).showAndWait();
+            return;
+        }
+
+        try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("addContract-view.fxml"));
             Parent root = loader.load();
 
@@ -382,7 +474,10 @@ public class SpecialistController {
             Stage stage = new Stage();
             stage.setTitle("Новый договор");
             stage.setScene(new Scene(root));
-            stage.setOnHidden(e -> loadContracts());
+            stage.setOnHidden(e -> {
+                loadContracts();
+                loadClients();
+            });
             stage.show();
 
         } catch (IOException e) {
@@ -391,5 +486,19 @@ public class SpecialistController {
     }
 
     @FXML
-    private void exit() { Platform.exit(); }
+    private void exit() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("login-view.fxml"));
+            Parent root = loader.load();
+
+            Stage stage = (Stage) clientsTable.getScene().getWindow();
+            stage.setScene(new Scene(root));
+            stage.centerOnScreen();
+
+            Session.clear();
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
 }

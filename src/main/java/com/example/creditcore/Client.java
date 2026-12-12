@@ -11,16 +11,14 @@ public class Client {
     private final String passport;
     private final String contact;
     private final LocalDate registrationDate;
-    private final int rating;
     private final String status;
 
-    public Client(int id, String fio, String passport, String contact, LocalDate registrationDate, int rating, String status) {
+    public Client(int id, String fio, String passport, String contact, LocalDate registrationDate, String status) {
         this.id = id;
         this.FIO = fio;
         this.passport = passport;
         this.contact = contact;
         this.registrationDate = registrationDate;
-        this.rating = rating;
         this.status = status;
     }
 
@@ -29,7 +27,6 @@ public class Client {
     public String getPassport() { return passport; }
     public String getContact() { return contact; }
     public LocalDate getRegistrationDate() { return registrationDate; }
-    public int getRating() { return rating; }
     public final String getStatus() { return status; }
 
     // Получение всех клиентов из базы данных
@@ -49,11 +46,22 @@ public class Client {
                         rs.getString("Паспортные_данные"),
                         rs.getString("Контактные_данные"),
                         rs.getDate("Дата_регистрации").toLocalDate(),
-                        rs.getInt("Кредитный_рейтинг"),
                         rs.getString("Статус_клиента")
                 ));
             }
         }
         return list;
+    }
+
+    public static int countActiveContracts(int clientId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM Кредитный_договор JOIN Заявка ON Заявка.Номер_заявки = Кредитный_договор.Номер_заявки " +
+                "WHERE Номер_клиента = ? AND Кредитный_договор.Статус = 'Действует'";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, clientId);
+            ResultSet rs = ps.executeQuery();
+            rs.next();
+            return rs.getInt(1);
+        }
     }
 }

@@ -1,16 +1,16 @@
 package com.example.creditcore;
 
-import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
+import javafx.scene.control.*;
 import javafx.stage.Stage;
+import java.time.format.DateTimeFormatter;
 
 import java.io.IOException;
 import java.sql.CallableStatement;
@@ -19,13 +19,16 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 
 public class AdminController {
-
+    @FXML private TextField Search;
+    private final ObservableList<Employee> employees = FXCollections.observableArrayList();
     @FXML private TableView<Employee> employeesTable;
     @FXML private TableColumn<Employee, Integer> idEmployeeColumn;
     @FXML private TableColumn<Employee, String> fioEmployeeColumn;
     @FXML private TableColumn<Employee, String> positionColumn;
     @FXML private TableColumn<Employee, String> loginColumn;
     @FXML private TableColumn<Employee, LocalDate> jobDateColumn;
+    @FXML private ComboBox<String> SearchBy;
+    @FXML private Label employeeInfo;
 
     @FXML
     private void initialize() {
@@ -35,12 +38,37 @@ public class AdminController {
         loginColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getLogin()));
         jobDateColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getJobDate()));
 
+        // ПОИСК В ТАБЛИЦАХ
+        // СОТРУДНИКИ
+        SearchBy.setItems(FXCollections.observableArrayList("ФИО", "Должность", "Дата трудоустройства"));
+        SearchBy.setValue("ФИО");
+
+        FilteredList<Employee> filteredEmployee = new FilteredList<>(employees, c -> true);
+        employeesTable.setItems(filteredEmployee);
+
+        Search.textProperty().addListener((obs, oldText, newText) -> {
+            String text = newText.trim().toLowerCase();
+            String by = SearchBy.getValue();
+
+            filteredEmployee.setPredicate(employee -> {
+                if (text.isEmpty()) return true;
+
+                return switch (by) {
+                    case "ФИО" -> employee.getFIO().toLowerCase().contains(text);
+                    case "Должность" -> employee.getPosition().toLowerCase().contains(text);
+                    default ->  String.valueOf(employee.getJobDate()).contains(text);
+                };
+            });
+        });
+
         loadEmployees();
+
+        employeeInfo.setText("(" + Session.getEmployeeId() + "): " + Session.getEmployeeFIO());
     }
 
     private void loadEmployees() {
         try {
-            employeesTable.setItems(FXCollections.observableArrayList(Employee.findAll()));;
+            employees.setAll(Employee.findAll());
         } catch (SQLException e) {
             new Alert(Alert.AlertType.ERROR,
                     "Не удалось загрузить клиентов: " + e.getMessage()).showAndWait();
@@ -91,5 +119,19 @@ public class AdminController {
     }
 
     @FXML
-    private void exit() { Platform.exit(); }
+    private void exit() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("login-view.fxml"));
+            Parent root = loader.load();
+
+            Stage stage = (Stage) employeesTable.getScene().getWindow();
+            stage.setScene(new Scene(root));
+            stage.centerOnScreen();
+
+            Session.clear();
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
 }

@@ -16,7 +16,6 @@ import java.sql.SQLException;
 public class LoginController {
     @FXML private ComboBox<String> roleBox;
     @FXML private TextField loginField;
-    @FXML private PasswordField passField;
     @FXML private Label errorLabel;
     @FXML private Button loginButton;
 

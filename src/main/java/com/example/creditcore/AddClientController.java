@@ -12,14 +12,13 @@ public class AddClientController {
     @FXML private TextField passportField;
     @FXML private TextField contactField;
     @FXML private DatePicker registrationDatePicker;
-    @FXML private Spinner<Integer> creditRatingSpinner;
-    @FXML private ChoiceBox<String> statusChoiceBox;
+    @FXML private TextField statusField;
     @FXML private Button cancelButton;
 
     @FXML
     private void onSave() {
         try (Connection conn = Database.getConnection();
-             CallableStatement cs = conn.prepareCall("{call dbo.Добавить_клиента(?, ?, ?, ?, ?, ?, ?)}")) {
+             CallableStatement cs = conn.prepareCall("{call dbo.Добавить_клиента(?, ?, ?, ?, ?, ?)}")) {
 
             cs.setString(1, fullNameField.getText());
             cs.setString(2, passportField.getText());
@@ -28,15 +27,12 @@ public class AddClientController {
             LocalDate date = registrationDatePicker.getValue();
             cs.setDate(4, Date.valueOf(date));
 
-            Integer rating = creditRatingSpinner.getValue();
-            cs.setInt(5, rating);
+            cs.setString(5, statusField.getText());
 
-            cs.setString(6, statusChoiceBox.getValue());
-
-            cs.registerOutParameter(7, Types.VARCHAR);
+            cs.registerOutParameter(6, Types.VARCHAR);
             cs.execute();
 
-            String error = cs.getString(7);
+            String error = cs.getString(6);
             if (error != null) {
                 showError(error);
                 return;
@@ -50,11 +46,10 @@ public class AddClientController {
 
     @FXML
     private void initialize() {
-        statusChoiceBox.getItems().addAll("Подал заявку", "Активный", "Должник", "Неактивный");
-        statusChoiceBox.setValue("Подал заявку");
+        registrationDatePicker.setValue(LocalDate.now());
 
-        creditRatingSpinner.setValueFactory(
-                new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 100, 50, 1));
+        statusField.setEditable(false);
+        statusField.setText("Неактивный");
     }
 
     @FXML

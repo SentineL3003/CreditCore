@@ -33,7 +33,7 @@
                         <Font name="JetBrains Mono Regular" size="12.0" />
                     </font>
                 </Label>
-                <TextField fx:id="fullNameField" promptText="Иванов Иван Иванович" GridPane.columnIndex="1" />
+                <TextField fx:id="fullNameField" promptText="Иванов И.И." GridPane.columnIndex="1" />
 
                 <Label styleClass="field-label" text="Паспортные данные" GridPane.rowIndex="1">
                     <font>

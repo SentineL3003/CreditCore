@@ -17,7 +17,6 @@ import java.time.LocalDate;
 public class AddRequestController {
     @FXML private TextField idClientField;
     @FXML private TextField FioClientField;
-    @FXML private TextField employeeField;
     @FXML private DatePicker submitDatePicker;
     @FXML private TextField amountField;
     @FXML private TextField termField;
@@ -29,12 +28,7 @@ public class AddRequestController {
         idClientField.setText(String.valueOf(clientId));
         FioClientField.setText(clientFio);
         idClientField.setEditable(false);
-    }
-
-    // Вызывается из SpecialistController до показа окна: сотрудник из сессии
-    public void setEmployee(int employeeId) {
-        employeeField.setText(String.valueOf(employeeId));
-        employeeField.setEditable(false);
+        FioClientField.setEditable(false);
     }
 
     @FXML
@@ -51,7 +45,7 @@ public class AddRequestController {
 
             LocalDate date = submitDatePicker.getValue();
             cs.setDate(2, java.sql.Date.valueOf(date));
-            cs.setInt(3, Integer.parseInt(employeeField.getText()));
+            cs.setInt(3, Session.getEmployeeId());
 
             BigDecimal amount = new BigDecimal(amountField.getText().trim());
             if (amount.signum() <= 0) {

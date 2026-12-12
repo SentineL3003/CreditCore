@@ -17,17 +17,15 @@ public class PaymentGrafic {
     private final BigDecimal amountPlan;
     private final LocalDate dateFact;
     private final BigDecimal amountFact;
-    private final BigDecimal penalties;
 
 
-    public PaymentGrafic(int idPayment, int idContract, LocalDate datePlan, BigDecimal amountPlan, LocalDate dateFact, BigDecimal amountFact, BigDecimal penalties) {
+    public PaymentGrafic(int idPayment, int idContract, LocalDate datePlan, BigDecimal amountPlan, LocalDate dateFact, BigDecimal amountFact) {
         this.idPayment = idPayment;
         this.idContract = idContract;
         this.datePlan = datePlan;
         this.amountPlan = amountPlan;
         this.dateFact = dateFact;
         this.amountFact = amountFact;
-        this.penalties = penalties;
     }
 
     public int getIdPayment() { return idPayment; }
@@ -36,11 +34,9 @@ public class PaymentGrafic {
     public BigDecimal getAmountPlan() { return amountPlan; }
     public LocalDate getDateFact() { return dateFact; }
     public BigDecimal getAmountFact() { return amountFact; }
-    public BigDecimal getPenalties() { return penalties; }
 
     public static List<PaymentGrafic> findAll() throws SQLException {
-        String sql = "SELECT Код_платежа, Код_договора, Дата_плановая, Сумма_плановая, "
-               + "Дата_фактическая, Сумма_фактическая, Пени FROM График_платежей";
+        String sql = "SELECT * FROM График_платежей";
 
         List<PaymentGrafic> list = new ArrayList<>();
 
@@ -62,8 +58,7 @@ public class PaymentGrafic {
                         rs.getDate("Дата_плановая").toLocalDate(),
                         rs.getBigDecimal("Сумма_плановая"),
                         dateFact,
-                        rs.getBigDecimal("Сумма_фактическая"),
-                        rs.getBigDecimal("Пени")
+                        rs.getBigDecimal("Сумма_фактическая")
                 ));
             }
         }

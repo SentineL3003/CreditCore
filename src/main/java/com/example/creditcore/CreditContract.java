@@ -9,6 +9,7 @@ import java.util.List;
 public class CreditContract {
     private final int id;
     private final LocalDate beginDate;
+    private final String FIO;
     private final int requestId;
     private final BigDecimal amount;
     private final BigDecimal percent;
@@ -16,10 +17,11 @@ public class CreditContract {
     private final LocalDate endDate;
     private final String status;
 
-    public CreditContract(int id, LocalDate beginDate, int requestId, BigDecimal amount,
+    public CreditContract(int id, LocalDate beginDate, String fio, int requestId, BigDecimal amount,
                           BigDecimal percent, String repaymentSchedule, LocalDate endDate, String status) {
         this.id = id;
         this.beginDate = beginDate;
+        this.FIO = fio;
         this.requestId = requestId;
         this.amount = amount;
         this.percent = percent;
@@ -30,6 +32,7 @@ public class CreditContract {
 
     public int getId() { return id; }
     public LocalDate getBeginDate() { return beginDate; }
+    public String getFIO() { return FIO; }
     public int getRequestId() { return requestId; }
     public BigDecimal getAmount() { return amount; }
     public BigDecimal getPercent() { return percent; }
@@ -38,7 +41,7 @@ public class CreditContract {
     public String getStatus() { return status; }
 
     public static List<CreditContract> findAll() throws SQLException {
-        String sql = "SELECT * FROM Кредитный_договор";
+        String sql = "SELECT * FROM КредитныйДоговор";
         List<CreditContract> list = new ArrayList<>();
 
         try (Connection conn = Database.getConnection();
@@ -49,6 +52,7 @@ public class CreditContract {
                 list.add(new CreditContract(
                         rs.getInt("Код_договора"),
                         rs.getDate("Дата_заключения").toLocalDate(),
+                        rs.getString("ФИО_Клиента"),
                         rs.getInt("Номер_заявки"),
                         rs.getBigDecimal("Сумма_выдачи"),
                         rs.getBigDecimal("Процентная_ставка"),

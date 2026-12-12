@@ -1,6 +1,5 @@
 package com.example.creditcore;
 
-import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
@@ -31,6 +30,9 @@ public class OperatorController {
     @FXML private ComboBox<String> contSearchBy;
     @FXML private ComboBox<String> grafSearchBy;
     @FXML private ComboBox<String> recSearchBy;
+    @FXML private CheckBox penaltyCheck;
+    @FXML private CheckBox paymentCheck;
+    @FXML private Label employeeInfo;
 
     //    ТАБЛИЦЫ
     // Клиент
@@ -40,12 +42,12 @@ public class OperatorController {
     @FXML private TableColumn<Client, String> passportColumn;
     @FXML private TableColumn<Client, String> contactColumn;
     @FXML private TableColumn<Client, LocalDate> dateColumn;
-    @FXML private TableColumn<Client, Integer> ratingColumn;
     @FXML private TableColumn<Client, String> statusColumn;
     // Кредитный контракт
     @FXML private TableView<CreditContract> contractsTable;
     @FXML private TableColumn<CreditContract, Integer> contIdColumn;
     @FXML private TableColumn<CreditContract, LocalDate> contBeginDateColumn;
+    @FXML private TableColumn<CreditContract, String> contFIOIdColumn;
     @FXML private TableColumn<CreditContract, Integer> contRequestIdColumn;
     @FXML private TableColumn<CreditContract, BigDecimal> contAmountColumn;
     @FXML private TableColumn<CreditContract, BigDecimal> contPercentColumn;
@@ -60,7 +62,6 @@ public class OperatorController {
     @FXML private TableColumn<PaymentGrafic, BigDecimal> grafAmounPlanColumn;
     @FXML private TableColumn<PaymentGrafic, LocalDate> grafDateFactColumn;
     @FXML private TableColumn<PaymentGrafic, BigDecimal> grafAmounFactColumn;
-    @FXML private TableColumn<PaymentGrafic, BigDecimal> grafPenaltiesColumn;
     // Поступления
     @FXML private TableView<Receipt> receiptsTable;
     @FXML private TableColumn<Receipt, Integer> recIdReceiptsColumn;
@@ -75,11 +76,11 @@ public class OperatorController {
         passportColumn.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getPassport()));
         contactColumn.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getContact()));
         dateColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getRegistrationDate()));
-        ratingColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getRating()));
         statusColumn.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getStatus()));
 
         contIdColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getId()));
         contBeginDateColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getBeginDate()));
+        contFIOIdColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getFIO()));
         contRequestIdColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getRequestId()));
         contAmountColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getAmount()));
         contPercentColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getPercent()));
@@ -93,7 +94,6 @@ public class OperatorController {
         grafAmounPlanColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getAmountPlan()));
         grafDateFactColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getDateFact()));
         grafAmounFactColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getAmountFact()));
-        grafPenaltiesColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getPenalties()));
 
         recIdReceiptsColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getIdReceipts()));
         recIdPaymentColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getIdPayment()));
@@ -102,7 +102,7 @@ public class OperatorController {
 
         // ПОИСК В ТАБЛИЦАХ
         // КЛИЕНТ
-        clientSearchBy.setItems(FXCollections.observableArrayList("ФИО", "Паспорт", "Контакт", "Статус"));
+        clientSearchBy.setItems(FXCollections.observableArrayList("ФИО", "Паспорт", "Контактные данные", "Статус"));
         clientSearchBy.setValue("ФИО");
 
         FilteredList<Client> filteredClients = new FilteredList<>(clients, c -> true);
@@ -148,7 +148,7 @@ public class OperatorController {
         });
 
         // ГРАФИК
-        grafSearchBy.setItems(FXCollections.observableArrayList("№ Договора", "Пенни"));
+        grafSearchBy.setItems(FXCollections.observableArrayList("№ Договора"));
         grafSearchBy.setValue("№ Договора");
 
         FilteredList<PaymentGrafic> filteredGraf = new FilteredList<>(grafics, c -> true);
@@ -168,8 +168,15 @@ public class OperatorController {
             });
         });
 
+        paymentCheck.selectedProperty().addListener((obs, oldValue, newValue) -> {
+            filteredGraf.setPredicate(grafic -> {
+                if (newValue) return grafic.getDateFact() == null;
+                return true;
+            });
+        });
+
         // ПОСТУПЛЕНИЯ
-        recSearchBy.setItems(FXCollections.observableArrayList("№ Платежа"));
+        recSearchBy.setItems(FXCollections.observableArrayList("№ Платежа", "Дата"));
         recSearchBy.setValue("№ Платежа");
 
         FilteredList<Receipt> filteredRec = new FilteredList<>(receipts, c -> true);
@@ -184,7 +191,7 @@ public class OperatorController {
 
                 return switch (by) {
                     case "№ Платежа" -> String.valueOf(receipt.getIdPayment()).equals(text);
-                    default -> throw new IllegalStateException("Unexpected value: " + by);
+                    default -> String.valueOf(receipt.getDate()).contains(text);
                 };
             });
         });
@@ -193,6 +200,8 @@ public class OperatorController {
         loadContracts();
         loadGrafic();
         loadReceipts();
+
+        employeeInfo.setText("(" + Session.getEmployeeId() + "): " + Session.getEmployeeFIO());
     }
 
     private void loadClients() {
@@ -244,8 +253,12 @@ public class OperatorController {
             Stage stage = new Stage();
             stage.setTitle("Новое поступление");
             stage.setScene(new Scene(root));
-            stage.setOnHidden(e -> loadReceipts());
-            stage.setOnHidden(e -> loadGrafic()); // выполнится, когда окно закроется
+            stage.setOnHidden(e -> {
+                loadReceipts();
+                loadGrafic();
+                loadContracts();
+                loadClients();
+            });
             stage.show();
         }
         catch(IOException e) {
@@ -254,5 +267,19 @@ public class OperatorController {
     }
 
     @FXML
-    private void exit() { Platform.exit(); }
+    private void exit() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("login-view.fxml"));
+            Parent root = loader.load();
+
+            Stage stage = (Stage) clientsTable.getScene().getWindow();
+            stage.setScene(new Scene(root));
+            stage.centerOnScreen();
+
+            Session.clear();
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
 }
