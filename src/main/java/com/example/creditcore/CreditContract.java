@@ -63,4 +63,30 @@ public class CreditContract {
         }
         return list;
     }
+
+    public static boolean existsByRequest(int requestId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM КредитныйДоговор WHERE Номер_заявки = ?";
+
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, requestId);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1) > 0;
+            }
+        }
+    }
+
+    public static boolean hasPayments(int contractId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM График_платежей WHERE Код_договора = ? AND Дата_фактическая IS NOT NULL";
+
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, contractId);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1) > 0;
+            }
+        }
+    }
 }

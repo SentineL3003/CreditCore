@@ -19,6 +19,10 @@ public class AddGuarantorController {
 
     @FXML
     private void onSave() {
+        if (fullNameField.getText().trim().isEmpty() || passportField.getText().trim().isEmpty() || contactField.getText().trim().isEmpty()) {
+            showError("Заполните поля ФИО, паспортные данные и контактные данные");
+            return;
+        }
         try (Connection conn = Database.getConnection();
             CallableStatement cs = conn.prepareCall("{call dbo.Добавить_поручителя(?, ?, ?, ?)}")) {
 

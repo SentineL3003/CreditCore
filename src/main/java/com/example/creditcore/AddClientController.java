@@ -17,13 +17,16 @@ public class AddClientController {
 
     @FXML
     private void onSave() {
+        if (fullNameField.getText().trim().isEmpty() || passportField.getText().trim().isEmpty() || contactField.getText().trim().isEmpty()) {
+            showError("Заполните поля ФИО, паспортные данные и контактные данные");
+            return;
+        }
         try (Connection conn = Database.getConnection();
              CallableStatement cs = conn.prepareCall("{call dbo.Добавить_клиента(?, ?, ?, ?, ?, ?)}")) {
 
             cs.setString(1, fullNameField.getText());
             cs.setString(2, passportField.getText());
             cs.setString(3, contactField.getText());
-
             LocalDate date = registrationDatePicker.getValue();
             cs.setDate(4, Date.valueOf(date));
 

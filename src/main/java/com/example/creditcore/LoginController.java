@@ -44,7 +44,7 @@ public class LoginController {
                 }
                 String position = rs.getString("Должность");
                 if (!position.equals(chosenRole)) {
-                    errorLabel.setText("Роль не соответствует должности сотрудника");
+                    errorLabel.setText("Пользователь не найден");
                     return;
                 }
                 Session.start(rs.getInt("Номер_сотрудника"), rs.getString("ФИО"), position);

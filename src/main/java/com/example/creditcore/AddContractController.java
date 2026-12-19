@@ -23,15 +23,14 @@ public class AddContractController {
         beginDatePicker.setValue(LocalDate.now());
     }
 
-    public void setContract(int requestId) {
+    public void setContract(int requestId, BigDecimal amount) {
         requestField.setText(String.valueOf(requestId));
         requestField.setEditable(false);
+        amountField.setText(amount.toPlainString());
     }
 
     @FXML
     private void onSave() {
-
-
         try (Connection conn = Database.getConnection();
              CallableStatement cs = conn.prepareCall("{call dbo.Заключить_договор(?, ?, ?, ?, ?, ?, ?)}")) {
 

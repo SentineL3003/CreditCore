@@ -56,7 +56,7 @@ public class AddRequestController {
 
             int term = Integer.parseInt(termField.getText());
             if (term <= 0) {
-                showError("Срок должны быть больше нуля");
+                showError("Срок должен быть больше нуля");
                 return;
             }
             cs.setInt(5, term);

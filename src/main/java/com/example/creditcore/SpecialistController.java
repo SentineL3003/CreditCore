@@ -226,7 +226,7 @@ public class SpecialistController {
         });
 
         // ДОГОВОР
-        contSearchBy.setItems(FXCollections.observableArrayList("№ Заявки", "Сумма", "Схема погашения", "Статус"));
+        contSearchBy.setItems(FXCollections.observableArrayList("№ Заявки", "ФИО клиента", "Сумма", "Схема погашения", "Статус"));
         contSearchBy.setValue("№ Заявки");
 
         FilteredList<CreditContract> filteredCont = new FilteredList<>(contracts, c -> true);
@@ -241,6 +241,7 @@ public class SpecialistController {
 
                 return switch (by) {
                     case "№ Заявки" -> String.valueOf(contract.getRequestId()).contains(text);
+                    case "ФИО клиента" -> contract.getFIO().toLowerCase().contains(text);
                     case "Сумма" -> String.valueOf(contract.getAmount()).contains(text);
                     case "Схема погашения" -> String.valueOf(contract.getRepaymentSchedule()).contains(text);
                     default -> contract.getStatus().toLowerCase().contains(text);
@@ -425,12 +426,17 @@ public class SpecialistController {
             return;
         }
 
+        if (!"На рассмотрении".equalsIgnoreCase(selected.getStatus())) {
+            new Alert(Alert.AlertType.ERROR, "Изменять можно только заявку со статусом «На рассмотрении»").showAndWait();
+            return;
+        }
+
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("changeRequestStatus-view.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("changeRequest-view.fxml"));
             Parent root = loader.load();
 
-            ChangeRequestStatusController controller = loader.getController();
-            controller.setRequest(selected.getId());
+            ChangeRequestController controller = loader.getController();
+            controller.setRequest(selected);
 
             Stage stage = new Stage();
             stage.setTitle("Изменение статуса заявки");
@@ -452,6 +458,12 @@ public class SpecialistController {
         }
 
         try {
+            if (CreditContract.existsByRequest(selected.getId())) {
+                new Alert(Alert.AlertType.ERROR,
+                        "По этой заявке договор уже заключён").showAndWait();
+                return;
+            }
+
             int active = Client.countActiveContracts(selected.getClientId());
             if (active >= 3) {
                 new Alert(Alert.AlertType.ERROR,
@@ -469,7 +481,7 @@ public class SpecialistController {
             Parent root = loader.load();
 
             AddContractController controller = loader.getController();
-            controller.setContract(selected.getId());
+            controller.setContract(selected.getId(), selected.getAmount());
 
             Stage stage = new Stage();
             stage.setTitle("Новый договор");
@@ -477,11 +489,52 @@ public class SpecialistController {
             stage.setOnHidden(e -> {
                 loadContracts();
                 loadClients();
+                loadGrafic();
             });
             stage.show();
 
         } catch (IOException e) {
             e.printStackTrace();
+        }
+    }
+
+    @FXML
+    private void openChangeContract() {
+        CreditContract selected = contractsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            new Alert(Alert.AlertType.INFORMATION, "Выберите договор в таблице").showAndWait();
+            return;
+        }
+
+        if ("Закрыт".equalsIgnoreCase(selected.getStatus())) {
+            new Alert(Alert.AlertType.ERROR, "Изменять можно только действующий договор").showAndWait();
+            return;
+        }
+
+        try {
+            if (CreditContract.hasPayments(selected.getId())) {
+                new Alert(Alert.AlertType.ERROR,
+                        "По договору уже были платежи, изменение невозможно").showAndWait();
+                return;
+            }
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("changeContract-view.fxml"));
+            Parent root = loader.load();
+
+            ChangeContractController controller = loader.getController();
+            controller.setContract(selected);
+
+            Stage stage = new Stage();
+            stage.setTitle("Изменение договора");
+            stage.setScene(new Scene(root));
+            stage.setOnHidden(e -> {
+                loadContracts();
+                loadGrafic();
+            });
+            stage.show();
+
+        } catch (SQLException | IOException e) {
+            new Alert(Alert.AlertType.ERROR, "Ошибка: " + e.getMessage()).showAndWait();
         }
     }
 

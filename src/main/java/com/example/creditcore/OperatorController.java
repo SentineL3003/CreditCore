@@ -30,7 +30,6 @@ public class OperatorController {
     @FXML private ComboBox<String> contSearchBy;
     @FXML private ComboBox<String> grafSearchBy;
     @FXML private ComboBox<String> recSearchBy;
-    @FXML private CheckBox penaltyCheck;
     @FXML private CheckBox paymentCheck;
     @FXML private Label employeeInfo;
 
@@ -125,7 +124,7 @@ public class OperatorController {
         });
 
         // ДОГОВОР
-        contSearchBy.setItems(FXCollections.observableArrayList("№ Заявки", "Сумма", "Схема погашения", "Статус"));
+        contSearchBy.setItems(FXCollections.observableArrayList("№ Заявки", "ФИО клиента", "Сумма", "Схема погашения", "Статус"));
         contSearchBy.setValue("№ Заявки");
 
         FilteredList<CreditContract> filteredCont = new FilteredList<>(contracts, c -> true);
@@ -140,6 +139,7 @@ public class OperatorController {
 
                 return switch (by) {
                     case "№ Заявки" -> String.valueOf(contract.getRequestId()).equals(text);
+                    case "ФИО клиента" -> contract.getFIO().toLowerCase().contains(text);
                     case "Сумма" -> String.valueOf(contract.getAmount()).contains(text);
                     case "Схема погашения" -> String.valueOf(contract.getRepaymentSchedule()).contains(text);
                     default -> contract.getStatus().toLowerCase().contains(text);

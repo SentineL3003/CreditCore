@@ -5,13 +5,13 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.*?>
 
-<VBox prefHeight="199.0" prefWidth="433.0" spacing="12.0" styleClass="root-pane" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.creditcore.ChangeRequestStatusController">
+<VBox prefHeight="319.0" prefWidth="500.0" spacing="12.0" styleClass="root-pane" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.creditcore.ChangeRequestController">
     <padding>
         <Insets bottom="15.0" left="20.0" right="20.0" top="15.0" />
     </padding>
     <children>
 
-        <Label styleClass="title-label" text="Изменить статус заявки">
+        <Label styleClass="title-label" text="Изменение заявки">
             <font>
                 <Font name="JetBrains Mono Regular" size="24.0" />
             </font>
@@ -25,25 +25,49 @@
             <rowConstraints>
                 <RowConstraints minHeight="28.0" vgrow="SOMETIMES" />
                 <RowConstraints minHeight="28.0" vgrow="SOMETIMES" />
+                <RowConstraints minHeight="28.0" vgrow="SOMETIMES" />
+                <RowConstraints minHeight="28.0" vgrow="SOMETIMES" />
+            <RowConstraints />
             </rowConstraints>
             <children>
-                <Label styleClass="field-label" text="Заявка">
+                <Label styleClass="field-label" text="№ заявки">
                     <font>
                         <Font name="JetBrains Mono Regular" size="12.0" />
                     </font>
                 </Label>
-                <TextField fx:id="requestField" GridPane.columnIndex="1" />
+                <TextField fx:id="idRequestField" GridPane.columnIndex="1" />
 
-                <Label styleClass="field-label" text="Статус" GridPane.rowIndex="1">
+                <Label styleClass="field-label" text="Сумма" GridPane.rowIndex="1">
                     <font>
                         <Font name="JetBrains Mono Regular" size="12.0" />
                     </font>
                 </Label>
-                <ChoiceBox fx:id="statusChoiceBox" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                <TextField fx:id="amountField" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+
+                <Label styleClass="field-label" text="Срок (мес.)" GridPane.rowIndex="2">
+                    <font>
+                        <Font name="JetBrains Mono Regular" size="12.0" />
+                    </font>
+                </Label>
+                <TextField fx:id="termField" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+
+                <Label styleClass="field-label" text="Цель кредита" GridPane.rowIndex="3">
+                    <font>
+                        <Font name="JetBrains Mono Regular" size="12.0" />
+                    </font>
+                </Label>
+                <TextField fx:id="purposeField" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+
+                <Label styleClass="field-label" text="Статус" GridPane.rowIndex="4">
+                    <font>
+                        <Font name="JetBrains Mono Regular" size="12.0" />
+                    </font>
+                </Label>
+                <ChoiceBox fx:id="statusChoiceBox" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="4" />
             </children>
         </GridPane>
 
-        <Region prefHeight="2.0" prefWidth="460.0" VBox.vgrow="ALWAYS" />
+        <Region VBox.vgrow="ALWAYS" />
 
         <HBox alignment="CENTER_RIGHT" spacing="8.0">
             <children>

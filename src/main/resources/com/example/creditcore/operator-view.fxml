@@ -18,7 +18,7 @@
                     </font>
                 </Label>
                 <Region HBox.hgrow="ALWAYS" />
-                <Label fx:id="employeeInfo" alignment="CENTER_RIGHT" prefHeight="18.0" prefWidth="125.0" textFill="WHITE">
+                <Label fx:id="employeeInfo" alignment="CENTER_RIGHT" prefHeight="18.0" prefWidth="175.0" textFill="WHITE">
                     <font>
                         <Font name="JetBrains Mono Regular" size="13.0" />
                     </font></Label>

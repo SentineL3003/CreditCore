@@ -4,7 +4,6 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-// Заменить на представление
 public class ClientGuarantor {
     private final int clintID;
     private final String clintFIO;
